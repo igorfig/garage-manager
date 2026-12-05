@@ -1,5 +1,7 @@
 export interface Mechanic {
-  name: string;
-  phone: string;
-  speciality?: string; // Especialidade profissional
+    readonly id: string;
+    name: string;
+    phone: string;
+    specialty?: string;
+    readonly createdAt: Date;
 }
