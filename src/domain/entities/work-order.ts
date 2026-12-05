@@ -18,9 +18,9 @@ export interface WorkOrder {
     vehicleId: string;
     mechanicId: string;
     description: string;
-    services?: WorkOrderItem[];
+    services: WorkOrderItem[];
     status: WorkOrderStatus;
-    total: number;
+    totalAmount: number;
     readonly createdAt: Date;
     completedAt: Date | null;
 }
