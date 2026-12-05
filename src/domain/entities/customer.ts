@@ -1,5 +1,7 @@
 export interface Customer {
-  name: string;
-  email: string;
-  phone: string;
+    readonly id: string;
+    name: string;
+    email: string;
+    phone: string;
+    readonly createdAt: Date;
 }
