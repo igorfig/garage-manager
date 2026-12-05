@@ -1,6 +1,11 @@
+import type { VehicleType } from "./vehicle.js";
+
 export interface Service {
-  name: string;
-  description?: string; // Descrição do serviço
-  price: number;
-  estimatedDuration?: number; // Tempo estimado do serviço
+    readonly id: string;
+    name: string;
+    description?: string;
+    category: VehicleType;
+    price: number;
+    estimatedDuration?: number;
+    isActive: boolean;
 }
