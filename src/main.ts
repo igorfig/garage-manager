@@ -1,13 +1,3 @@
-import { createInterface } from "node:readline/promises";
-import { stdin, stdout } from "node:process";
+import { runMigrations } from "./infrastructure/database/migration-runner.js";
 
-const rl = createInterface({
-  input: stdin,
-  output: stdout,
-});
-
-const question = await rl.question("Nome: ");
-
-console.log(question);
-
-rl.close();
+runMigrations();

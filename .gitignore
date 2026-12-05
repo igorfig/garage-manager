@@ -1,2 +1,6 @@
 node_modules
 dist
+# SQLite database
+database/*.db
+database/*.db-shm
+database/*.db-wal
