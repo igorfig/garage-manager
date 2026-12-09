@@ -27,6 +27,10 @@ A proposta é desenvolver uma aplicação para gerenciamento de uma oficina mec�
 - Node.js
 - TypeScript
 
+## Testes
+
+Execute `npm test` para verificar os tipos e rodar os testes automatizados com o Node.js Test Runner (`node:test`).
+
 ## Status
 
 O projeto está em desenvolvimento e será construído gradualmente, conforme avanço nos estudos e na aplicação dos conceitos.
