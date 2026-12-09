@@ -1,25 +1,26 @@
 {
-  "name": "garage-manager",
-  "version": "1.0.0",
-  "description": "",
-  "main": "main.js",
-  "scripts": {
-    "build": "tsc",
-    "dev": "tsx watch src/main.ts",
-    "start": "tsx src/main.ts",
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "module",
-  "devDependencies": {
-    "@types/better-sqlite3": "^9.6.0",
-    "@types/node": "^26.6.11",
-    "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
-  },
-  "dependencies": {
-    "better-sqlite3": "^13.2.0"
-  }
+    "name": "garage-manager",
+    "version": "1.0.0",
+    "description": "",
+    "main": "main.js",
+    "scripts": {
+        "build": "tsc",
+        "dev": "tsx watch src/main.ts",
+        "start": "tsx src/main.ts",
+        "test": "npm run test:types && node --import tsx --test tests/customer/customer-flow.test.ts",
+        "test:types": "tsc --noEmit -p tests/tsconfig.json"
+    },
+    "keywords": [],
+    "author": "",
+    "license": "ISC",
+    "type": "module",
+    "devDependencies": {
+        "@types/better-sqlite3": "^9.6.0",
+        "@types/node": "^26.6.11",
+        "tsx": "^4.23.15",
+        "typescript": "^7.0.2"
+    },
+    "dependencies": {
+        "better-sqlite3": "^13.2.0"
+    }
 }
