@@ -15,6 +15,7 @@ export async function runMenu(
     title: string,
     getMenuOptions: MenuOptionsProvider,
     prompt: Prompt,
+    closeAfterSelection = false,
 ): Promise<void> {
     while (true) {
         console.log(title);
@@ -54,5 +55,7 @@ export async function runMenu(
         if (choice === 0) return;
 
         await menuOptions[choice - 1]!.action();
+
+        if (closeAfterSelection) return;
     }
 }

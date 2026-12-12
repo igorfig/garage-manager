@@ -12,9 +12,7 @@ export class CustomerController {
 
     findAll(): Result<Customer[]> {
         try {
-            const customers = this.customerService.findAll();
-
-            return { success: true, data: customers };
+            return { success: true, data: this.customerService.findAll() };
         } catch (err) {
             return {
                 success: false,
@@ -25,11 +23,9 @@ export class CustomerController {
 
     findByEmail(email: string): Result<Customer> {
         try {
-            const customer = this.customerService.findByEmail(email);
-
             return {
                 success: true,
-                data: customer,
+                data: this.customerService.findByEmail(email),
             };
         } catch (err) {
             return {
@@ -54,9 +50,10 @@ export class CustomerController {
 
     update(id: string, customer: UpdateCustomerDTO): Result<Customer> {
         try {
-            const updatedCustomer = this.customerService.update(id, customer);
-
-            return { success: true, data: updatedCustomer };
+            return {
+                success: true,
+                data: this.customerService.update(id, customer),
+            };
         } catch (err) {
             return {
                 success: false,

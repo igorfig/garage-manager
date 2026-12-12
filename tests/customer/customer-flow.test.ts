@@ -6,6 +6,8 @@ import Database from "better-sqlite3";
 import { CustomerService } from "../../src/application/services/customers.service.js";
 import { CustomerRepository } from "../../src/infrastructure/repositories/customer.repository.js";
 import { CustomerController } from "../../src/presentation/controllers/customer.controller.js";
+import { CustomerCLI } from "../../src/presentation/cli/customer.cli.js";
+import { Prompt } from "../../src/presentation/cli/prompt.js";
 
 function createCustomerController(testContext: TestContext) {
     const database = new Database(":memory:");
@@ -52,12 +54,12 @@ test("executa o ciclo de vida do cliente pela aplicação", (testContext) => {
 
     const updateResult = controller.update(customer.id, {
         name: "Ana Oliveira",
-        phone: "11888888888",
+        phone: "11988888888",
     });
     assert.ok(updateResult.success);
     assert.equal(updateResult.data.name, "Ana Oliveira");
     assert.equal(updateResult.data.email, customerInput.email);
-    assert.equal(updateResult.data.phone, "11888888888");
+    assert.equal(updateResult.data.phone, "11988888888");
 
     const listResult = controller.findAll();
     assert.ok(listResult.success);
@@ -101,6 +103,40 @@ test("rejeita dados vazios e e-mail já cadastrado", (testContext) => {
         success: false,
         message: "Cliente já está cadastrado",
     });
+});
+
+test("normaliza telefones formatados e rejeita números fora do padrão", (testContext) => {
+    const controller = createCustomerController(testContext);
+    const customer = {
+        name: "Marina Costa",
+        email: "marina@example.com",
+        phone: "(31) 9 9999-9999",
+    };
+
+    assert.equal(controller.create(customer).success, true);
+
+    const customerResult = controller.findByEmail(customer.email);
+    assert.ok(customerResult.success);
+    assert.equal(customerResult.data.phone, "31999999999");
+
+    const updateResult = controller.update(customerResult.data.id, {
+        phone: "(21) 9 1234-5678",
+    });
+    assert.ok(updateResult.success);
+    assert.equal(updateResult.data.phone, "21912345678");
+
+    assert.deepEqual(
+        controller.create({
+            ...customer,
+            email: "invalid-phone@example.com",
+            phone: "(31) 3333-4444",
+        }),
+        {
+            success: false,
+            message:
+                "Telefone deve seguir o formato brasileiro (DD) 9 9999-9999.",
+        },
+    );
 });
 
 test("rejeita atualização para e-mail já usado por outro cliente", (testContext) => {
@@ -153,4 +189,57 @@ test("retorna falha ao atualizar ou remover um cliente inexistente", (testContex
         success: false,
         message: "Cliente não encontrado.",
     });
+});
+
+test("exibe telefone de cliente com máscara nos fluxos do CLI", async (testContext) => {
+    const controller = createCustomerController(testContext);
+    const customer = {
+        name: "Ada Lovelace",
+        email: "ada@example.com",
+        phone: "11999999999",
+    };
+    assert.equal(controller.create(customer).success, true);
+
+    const prompt = new Prompt();
+    testContext.after(() => prompt.close());
+    const answers = [
+        customer.email,
+        "1",
+        "",
+        "",
+        "0",
+        "1",
+        "0",
+    ];
+    prompt.ask = async () => {
+        const answer = answers.shift();
+
+        if (answer === undefined) {
+            throw new Error("Não há mais respostas de teste.");
+        }
+
+        return answer;
+    };
+    prompt.askPhone = async () => "";
+    prompt.confirm = async () => false;
+
+    const cli = new CustomerCLI(controller, prompt);
+    const output: string[] = [];
+    const originalLog = console.log;
+    console.log = (...values) => output.push(values.map(String).join(" "));
+
+    try {
+        await cli.findCustomer();
+        await cli.listCustomers();
+        await cli.updateCustomer();
+        await cli.deleteCustomer();
+    } finally {
+        console.log = originalLog;
+    }
+
+    const displayedOutput = output.join("\n");
+    assert.ok(displayedOutput.includes("(11) 9 9999-9999"));
+    assert.ok(displayedOutput.includes("Ada Lovelace, ada@example.com, (11) 9 9999-9999"));
+    assert.ok(displayedOutput.includes("Cliente: Ada Lovelace ada@example.com (11) 9 9999-9999"));
+    assert.equal(displayedOutput.includes("11999999999"), false);
 });
