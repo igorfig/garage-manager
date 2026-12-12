@@ -1,6 +1,7 @@
-import type { Vehicle } from "./vehicle.js";
+import { VehicleType, type VehicleBase } from "./vehicle.js";
 
-export interface Car extends Vehicle {
+export interface Car extends VehicleBase {
+    type: VehicleType.CAR;
     doors: number;
     transmission: string;
 }
