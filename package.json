@@ -7,7 +7,7 @@
         "build": "tsc",
         "dev": "tsx watch src/main.ts",
         "start": "tsx src/main.ts",
-        "test": "npm run test:types && node --import tsx --test tests/customer/customer-flow.test.ts",
+        "test": "npm run test:types && node --import tsx --test",
         "test:types": "tsc --noEmit -p tests/tsconfig.json"
     },
     "keywords": [],
