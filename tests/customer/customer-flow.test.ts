@@ -30,6 +30,20 @@ function createCustomerController(testContext: TestContext) {
     return new CustomerController(service);
 }
 
+async function captureConsoleOutput(action: () => Promise<void>) {
+    const output: string[] = [];
+    const originalLog = console.log;
+    console.log = (...values) => output.push(values.map(String).join(" "));
+
+    try {
+        await action();
+    } finally {
+        console.log = originalLog;
+    }
+
+    return output;
+}
+
 test("executa o ciclo de vida do cliente pela aplicação", (testContext) => {
     const controller = createCustomerController(testContext);
     const customerInput = {
@@ -126,6 +140,21 @@ test("normaliza telefones formatados e rejeita números fora do padrão", (testC
     assert.equal(updateResult.data.phone, "21912345678");
 
     assert.deepEqual(
+        controller.update(customerResult.data.id, {
+            phone: "(31) 3333-4444",
+        }),
+        {
+            success: false,
+            message:
+                "Telefone deve seguir o formato brasileiro (DD) 9 9999-9999.",
+        },
+    );
+
+    const unchangedCustomer = controller.findByEmail(customer.email);
+    assert.ok(unchangedCustomer.success);
+    assert.equal(unchangedCustomer.data.phone, "21912345678");
+
+    assert.deepEqual(
         controller.create({
             ...customer,
             email: "invalid-phone@example.com",
@@ -191,7 +220,7 @@ test("retorna falha ao atualizar ou remover um cliente inexistente", (testContex
     });
 });
 
-test("exibe telefone de cliente com máscara nos fluxos do CLI", async (testContext) => {
+test("exibe telefone com máscara em cada fluxo do CLI", async (testContext) => {
     const controller = createCustomerController(testContext);
     const customer = {
         name: "Ada Lovelace",
@@ -199,18 +228,13 @@ test("exibe telefone de cliente com máscara nos fluxos do CLI", async (testCont
         phone: "11999999999",
     };
     assert.equal(controller.create(customer).success, true);
+    const customerResult = controller.findByEmail(customer.email);
+    assert.ok(customerResult.success);
+    const customerId = customerResult.data.id;
 
     const prompt = new Prompt();
     testContext.after(() => prompt.close());
-    const answers = [
-        customer.email,
-        "1",
-        "",
-        "",
-        "0",
-        "1",
-        "0",
-    ];
+    const answers = [customer.email];
     prompt.ask = async () => {
         const answer = answers.shift();
 
@@ -224,22 +248,168 @@ test("exibe telefone de cliente com máscara nos fluxos do CLI", async (testCont
     prompt.confirm = async () => false;
 
     const cli = new CustomerCLI(controller, prompt);
-    const output: string[] = [];
-    const originalLog = console.log;
-    console.log = (...values) => output.push(values.map(String).join(" "));
+    const maskedPhone = "(11) 9 9999-9999";
+    const rawPhone = customer.phone;
+    const findOutput = await captureConsoleOutput(() =>
+        cli.findCustomer(),
+    );
+    assert.ok(
+        findOutput.join("\n").includes(
+            `[ ${customerId.slice(0, 7)} ] ${customer.name} ${customer.email} ${maskedPhone}`,
+        ),
+    );
 
-    try {
-        await cli.findCustomer();
-        await cli.listCustomers();
-        await cli.updateCustomer();
-        await cli.deleteCustomer();
-    } finally {
-        console.log = originalLog;
+    const listOutput = await captureConsoleOutput(() =>
+        cli.listCustomers(),
+    );
+    assert.ok(
+        listOutput.join("\n").includes(
+            `[ ${customerId.slice(0, 7)} ] ${customer.name} ${customer.email} ${maskedPhone}`,
+        ),
+    );
+
+    answers.push("1", "", "", "0");
+    const updateOutput = await captureConsoleOutput(() =>
+        cli.updateCustomer(),
+    );
+    assert.ok(
+        updateOutput.join("\n").includes(
+            `${customer.name}, ${customer.email}, ${maskedPhone}`,
+        ),
+    );
+
+    answers.push("1", "0");
+    const deleteOutput = await captureConsoleOutput(() =>
+        cli.deleteCustomer(),
+    );
+    assert.ok(
+        deleteOutput.join("\n").includes(
+            `Cliente: ${customer.name} ${customer.email} ${maskedPhone}`,
+        ),
+    );
+
+    for (const flowOutput of [
+        findOutput,
+        listOutput,
+        updateOutput,
+        deleteOutput,
+    ]) {
+        assert.equal(flowOutput.join("\n").includes(rawPhone), false);
+    }
+});
+
+test("valida e normaliza telefone no Prompt em entrada não interativa", async (testContext) => {
+    if (process.stdin.isTTY) {
+        testContext.skip(
+            "O teste cobre a validação de linha; a entrada interativa usa eventos de teclado.",
+        );
+        return;
     }
 
-    const displayedOutput = output.join("\n");
-    assert.ok(displayedOutput.includes("(11) 9 9999-9999"));
-    assert.ok(displayedOutput.includes("Ada Lovelace, ada@example.com, (11) 9 9999-9999"));
-    assert.ok(displayedOutput.includes("Cliente: Ada Lovelace ada@example.com (11) 9 9999-9999"));
-    assert.equal(displayedOutput.includes("11999999999"), false);
+    const prompt = new Prompt();
+    testContext.after(() => prompt.close());
+    const answers = ["(31) 3333-4444", "(31) 9 9999-9999"];
+    let askCount = 0;
+    prompt.ask = async () => {
+        askCount += 1;
+        const answer = answers.shift();
+
+        if (answer === undefined) {
+            throw new Error("Não há mais respostas de teste.");
+        }
+
+        return answer;
+    };
+
+    let normalizedPhone = "";
+    const output = await captureConsoleOutput(async () => {
+        normalizedPhone = await prompt.askPhone({ text: "Telefone: " });
+    });
+
+    assert.equal(normalizedPhone, "31999999999");
+    assert.equal(askCount, 2);
+    assert.deepEqual(output, [
+        "Informe um telefone no formato (DD) 9 9999-9999.",
+    ]);
+});
+
+test("mascara e bloqueia caracteres inválidos durante a digitação interativa", async () => {
+    const prompt = new Prompt();
+    const input = process.stdin;
+    const outputStream = process.stdout;
+    const output: string[] = [];
+    const rawModeChanges: boolean[] = [];
+    const originalProperties = [
+        {
+            target: input,
+            name: "isTTY",
+            descriptor: Object.getOwnPropertyDescriptor(input, "isTTY"),
+        },
+        {
+            target: input,
+            name: "setRawMode",
+            descriptor: Object.getOwnPropertyDescriptor(input, "setRawMode"),
+        },
+        {
+            target: input,
+            name: "resume",
+            descriptor: Object.getOwnPropertyDescriptor(input, "resume"),
+        },
+        {
+            target: outputStream,
+            name: "write",
+            descriptor: Object.getOwnPropertyDescriptor(outputStream, "write"),
+        },
+    ];
+
+    Object.defineProperty(input, "isTTY", {
+        configurable: true,
+        value: true,
+    });
+    Object.defineProperty(input, "setRawMode", {
+        configurable: true,
+        value: (enabled: boolean) => rawModeChanges.push(enabled),
+    });
+    Object.defineProperty(input, "resume", {
+        configurable: true,
+        value: () => input,
+    });
+    Object.defineProperty(outputStream, "write", {
+        configurable: true,
+        value: (chunk: unknown) => {
+            output.push(String(chunk));
+            return true;
+        },
+    });
+
+    try {
+        const phonePromise = prompt.askPhone({ text: "Telefone: " });
+
+        process.nextTick(() => {
+            input.emit("keypress", "3", { name: "3" });
+            input.emit("keypress", "1", { name: "1" });
+            input.emit("keypress", "8", { name: "8" });
+
+            for (const digit of "999999999") {
+                input.emit("keypress", digit, { name: digit });
+            }
+
+            input.emit("keypress", "\r", { name: "return" });
+        });
+
+        assert.equal(await phonePromise, "31999999999");
+        assert.ok(output.join("").includes("(31) 9 9999-9999"));
+        assert.ok(output.includes("\u0007"));
+        assert.deepEqual(rawModeChanges, [true, false]);
+    } finally {
+        prompt.close();
+
+        for (const { target, name, descriptor } of originalProperties) {
+            if (descriptor) {
+                Object.defineProperty(target, name, descriptor);
+            } else {
+                Reflect.deleteProperty(target, name);
+            }
+        }
+    }
 });
