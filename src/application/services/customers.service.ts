@@ -3,6 +3,10 @@ import { randomUUID } from "node:crypto";
 import type { CreateCustomerDTO } from "../dtos/customers/create-customer.dto.js";
 import { PersistenceError } from "../../shared/errors/persistence.error.js";
 import type { UpdateCustomerDTO } from "../dtos/customers/update-customer.dto.js";
+import {
+    isValidBrazilianPhone,
+    normalizeBrazilianPhone,
+} from "../../shared/utils/brazilian-data.js";
 
 export class CustomerService {
     constructor(private customerRepository: ICustomerRepository) {}
@@ -44,8 +48,18 @@ export class CustomerService {
     create(customer: CreateCustomerDTO) {
         const id = randomUUID();
         const date = new Date();
+        const normalizedCustomer = {
+            ...customer,
+            phone: normalizeBrazilianPhone(customer.phone),
+        };
 
-        const hasEmptyValues = Object.entries(customer).find(
+        if (!isValidBrazilianPhone(normalizedCustomer.phone)) {
+            throw new Error(
+                "Telefone deve seguir o formato brasileiro (DD) 9 9999-9999.",
+            );
+        }
+
+        const hasEmptyValues = Object.entries(normalizedCustomer).find(
             ([_, value]) => value.trim() === "",
         );
 
@@ -56,16 +70,16 @@ export class CustomerService {
 
         try {
             const isCustomerAlreadyExists =
-                this.customerRepository.existsByEmail(customer.email);
+                this.customerRepository.existsByEmail(normalizedCustomer.email);
 
             if (isCustomerAlreadyExists)
                 throw new Error("Cliente já está cadastrado");
 
             return this.customerRepository.create({
                 id,
-                name: customer.name,
-                email: customer.email,
-                phone: customer.phone,
+                name: normalizedCustomer.name,
+                email: normalizedCustomer.email,
+                phone: normalizedCustomer.phone,
                 createdAt: date,
             });
         } catch (error) {
@@ -80,9 +94,26 @@ export class CustomerService {
     }
 
     update(id: string, data: UpdateCustomerDTO) {
+        const normalizedData: UpdateCustomerDTO =
+            data.phone === undefined
+                ? data
+                : {
+                      ...data,
+                      phone: normalizeBrazilianPhone(data.phone),
+                  };
+
+        if (
+            normalizedData.phone !== undefined &&
+            !isValidBrazilianPhone(normalizedData.phone)
+        ) {
+            throw new Error(
+                "Telefone deve seguir o formato brasileiro (DD) 9 9999-9999.",
+            );
+        }
+
         try {
-            const existingCustomerId = data.email
-                ? this.customerRepository.existsByEmail(data.email)
+            const existingCustomerId = normalizedData.email
+                ? this.customerRepository.existsByEmail(normalizedData.email)
                 : null;
 
             if (existingCustomerId && existingCustomerId !== id) {
@@ -90,7 +121,7 @@ export class CustomerService {
                     "Já existe um cliente cadastrado com este e-mail.",
                 );
             }
-            const customer = this.customerRepository.update(id, data);
+            const customer = this.customerRepository.update(id, normalizedData);
 
             if (!customer) throw new Error("Cliente não encontrado");
 

@@ -3,6 +3,7 @@ import type { UpdateCustomerDTO } from "../../application/dtos/customers/update-
 import type { CustomerController } from "../controllers/customer.controller.js";
 import { runMenu, type MenuOption, type MenuOptionsResult } from "./menu.js";
 import { Prompt } from "./prompt.js";
+import { formatBrazilianPhone } from "../../shared/utils/brazilian-data.js";
 
 export class CustomerCLI {
     mainTitle = `================================
@@ -60,7 +61,7 @@ export class CustomerCLI {
     async createCustomer() {
         const name = await this.prompt.ask({ text: "Nome: " });
         const email = await this.prompt.ask({ text: "E-mail: " });
-        const phone = await this.prompt.ask({ text: "Telefone: " });
+        const phone = await this.prompt.askPhone({ text: "Telefone: " });
 
         const confirm = await this.prompt.confirm("Cadastrar novo cliente?");
 
@@ -83,7 +84,7 @@ export class CustomerCLI {
 
         const response = this.customerController.findByEmail(email);
         const message = response.success
-            ? `[ ${response.data.id.slice(0, 7)} ] ${response.data.name} ${response.data.email} ${response.data.phone}
+            ? `[ ${response.data.id.slice(0, 7)} ] ${response.data.name} ${response.data.email} ${formatBrazilianPhone(response.data.phone)}
         `
             : response.message;
 
@@ -97,7 +98,7 @@ export class CustomerCLI {
             const data = response.data
                 .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
                 .map((customer) => {
-                    return `[ ${customer.id.slice(0, 7)} ] ${customer.name} ${customer.email} ${customer.phone}`;
+                    return `[ ${customer.id.slice(0, 7)} ] ${customer.name} ${customer.email} ${formatBrazilianPhone(customer.phone)}`;
                 });
             data.length > 0
                 ? data.forEach((value) => console.log(value))
@@ -128,7 +129,7 @@ export class CustomerCLI {
 
     private createUpdateOption(customer: Customer): MenuOption {
         return {
-            label: `${customer.name}, ${customer.email}, ${customer.phone}`,
+            label: `${customer.name}, ${customer.email}, ${formatBrazilianPhone(customer.phone)}`,
             action: () => this.updateSelectedCustomer(customer),
         };
     }
@@ -155,7 +156,7 @@ export class CustomerCLI {
         const message = response.success
             ? `Cliente atualizado: [ ${response.data.id.slice(0, 7)} ]
             ${response.data.name} ${response.data.email}
-            ${response.data.phone}`
+            ${formatBrazilianPhone(response.data.phone)}`
             : response.message;
 
         console.log(message);
@@ -167,7 +168,7 @@ export class CustomerCLI {
             text: "E-mail: ",
             optional: true,
         });
-        const phone = await this.prompt.ask({
+        const phone = await this.prompt.askPhone({
             text: "Telefone: ",
             optional: true,
         });
@@ -202,14 +203,14 @@ export class CustomerCLI {
 
     private createDeleteOption(customer: Customer): MenuOption {
         return {
-            label: `${customer.name}, ${customer.email}, ${customer.phone}`,
+            label: `${customer.name}, ${customer.email}, ${formatBrazilianPhone(customer.phone)}`,
             action: () => this.deleteSelectedCustomer(customer),
         };
     }
 
     private async deleteSelectedCustomer(customer: Customer) {
         console.log(
-            `Cliente: ${customer.name} ${customer.email} ${customer.phone}`,
+            `Cliente: ${customer.name} ${customer.email} ${formatBrazilianPhone(customer.phone)}`,
         );
         const confirm = await this.prompt.confirm("Deletar dados do cliente?");
 
