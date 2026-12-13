@@ -39,6 +39,23 @@ export class WorkOrderController {
         }
     }
 
+    calculateTotal(
+        services: CreateWorkOrderDTO["services"],
+    ): Result<number> {
+        try {
+            return {
+                success: true,
+                data: this.workOrderService.calculateTotal(services),
+            };
+        } catch (error) {
+            return {
+                success: false,
+                message:
+                    error instanceof Error ? error.message : "Erro inesperado",
+            };
+        }
+    }
+
     delete(id: string): Result<null> {
         try {
             this.workOrderService.delete(id);
