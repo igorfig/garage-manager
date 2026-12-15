@@ -23,7 +23,7 @@ export class MechanicController {
         }
     }
 
-    findBy(id: string): Result<Mechanic> {
+    findById(id: string): Result<Mechanic> {
         try {
             return {
                 success: true,

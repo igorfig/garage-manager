@@ -73,7 +73,7 @@ test("lista e busca mecânicos pelo fluxo do controller", (testContext) => {
         ["id", "name", "phone"],
     );
 
-    const findResult = controller.findBy("mechanic-seed-001");
+    const findResult = controller.findById("mechanic-seed-001");
     assert.ok(findResult.success);
     assert.deepEqual(findResult.data, {
         id: "mechanic-seed-001",
@@ -81,7 +81,7 @@ test("lista e busca mecânicos pelo fluxo do controller", (testContext) => {
         phone: "31900000101",
     });
 
-    assert.deepEqual(controller.findBy("missing-mechanic"), {
+    assert.deepEqual(controller.findById("missing-mechanic"), {
         success: false,
         message: "Mecânico não encontrado.",
     });
