@@ -17,6 +17,18 @@ import { VehicleController } from "./presentation/controllers/vehicle.controller
 import { WorkOrderCLI } from "./presentation/cli/work-orders.cli.js";
 import { WorkOrderCustomerFlow } from "./presentation/cli/work-order-customer-flow.cli.js";
 import { WorkOrderVehicleFlow } from "./presentation/cli/work-order-vehicle-flow.cli.js";
+import { WorkOrderServiceFlow } from "./presentation/cli/work-order-service-flow.cli.js";
+import { ServiceRepository } from "./infrastructure/repositories/service.repository.js";
+import { ServiceService } from "./application/services/services.service.js";
+import { ServiceController } from "./presentation/controllers/service.controller.js";
+import { MechanicRepository } from "./infrastructure/repositories/mechanic.repository.js";
+import { MechanicService } from "./application/services/mechanics.service.js";
+import { MechanicController } from "./presentation/controllers/mechanic.controller.js";
+import { WorkOrderMechanicFlow } from "./presentation/cli/work-order-mechanic-flow.cli.js";
+import { WorkOrderReviewFlow } from "./presentation/cli/work-order-review-flow.cli.js";
+import { WorkOrderRepository } from "./infrastructure/repositories/work-order.repository.js";
+import { WorkOrderService } from "./application/services/work-order.service.js";
+import { WorkOrderController } from "./presentation/controllers/work-order.controller.js";
 
 class Main {
     private readonly prompt: Prompt;
@@ -46,7 +58,43 @@ class Main {
             this.prompt,
         );
 
-        this.workOrderCLI = new WorkOrderCLI(customerFlow, vehicleFlow);
+        const serviceRepository = new ServiceRepository(db);
+        const serviceService = new ServiceService(serviceRepository);
+        const serviceController = new ServiceController(serviceService);
+        const serviceFlow = new WorkOrderServiceFlow(
+            serviceController,
+            this.prompt,
+        );
+
+        const mechanicRepository = new MechanicRepository(db);
+        const mechanicService = new MechanicService(mechanicRepository);
+        const mechanicController = new MechanicController(mechanicService);
+        const mechanicFlow = new WorkOrderMechanicFlow(
+            mechanicController,
+            this.prompt,
+        );
+
+        const workOrderRepository = new WorkOrderRepository(db);
+        const workOrderService = new WorkOrderService(workOrderRepository);
+        const workOrderController = new WorkOrderController(workOrderService);
+        const reviewFlow = new WorkOrderReviewFlow(
+            customerController,
+            vehicleController,
+            workOrderController,
+            this.prompt,
+        );
+
+        this.workOrderCLI = new WorkOrderCLI(
+            customerFlow,
+            vehicleFlow,
+            serviceFlow,
+            mechanicFlow,
+            reviewFlow,
+            workOrderController,
+            mechanicController,
+            vehicleController,
+            customerController,
+        );
     }
 
     async init(): Promise<void> {
@@ -57,15 +105,11 @@ class Main {
         const menuOptions: MenuOption[] = [
             {
                 label: "Nova ordem de serviço",
-                action: async () =>
-                    await this.workOrderCLI.startNewWorkOrder(),
+                action: async () => await this.workOrderCLI.startNewWorkOrder(),
             },
             {
                 label: "Consultar ordens de serviço",
-                action: async () =>
-                    await console.log(
-                        "A consulta de ordens de serviço será implementada na próxima etapa.",
-                    ),
+                action: async () => this.workOrderCLI.listAllWorkOrders(),
             },
         ];
 

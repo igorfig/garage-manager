@@ -1,9 +1,6 @@
 import type { Database } from "better-sqlite3";
 import type { Customer } from "../../domain/entities/customer.js";
-import type {
-    CustomerUpdateData,
-    ICustomerRepository,
-} from "../../domain/repositories/customer.repository.js";
+import type { ICustomerRepository } from "../../domain/repositories/customer.repository.js";
 import { PersistenceError } from "../../shared/errors/persistence.error.js";
 
 interface CustomerRow {
@@ -44,15 +41,26 @@ export class CustomerRepository implements ICustomerRepository {
         }
     }
 
+    findById(id: string): Customer | null {
+        return this.findBy("id", id);
+    }
+
     findByEmail(email: string): Customer | null {
+        return this.findBy("email", email);
+    }
+
+    private findBy(
+        column: "id" | "email",
+        value: string,
+    ): Customer | null {
         try {
             const statement = this.db.prepare(`
             SELECT id, name, email, phone, created_at 
             FROM customers 
-            WHERE email = ?    
+            WHERE ${column} = ?
         `);
 
-            const row = statement.get(email) as CustomerRow | null;
+            const row = statement.get(value) as CustomerRow | null;
 
             return row ? toCustomer(row) : null;
         } catch (cause) {
@@ -100,48 +108,4 @@ export class CustomerRepository implements ICustomerRepository {
         }
     }
 
-    update(id: string, data: CustomerUpdateData) {
-        try {
-            const statement = this.db.prepare(`
-                UPDATE customers
-                SET
-                    name = COALESCE(?, name),
-                    email = COALESCE(?, email),
-                    phone = COALESCE(?, phone)
-                WHERE id = ?
-                RETURNING id, name, email, phone, created_at
-            `);
-
-            const row = statement.get(
-                data.name ?? null,
-                data.email ?? null,
-                data.phone ?? null,
-                id,
-            ) as CustomerRow | null;
-
-            return row ? toCustomer(row) : null;
-        } catch (cause) {
-            throw new PersistenceError("Falha ao atualizar cliente.", {
-                cause,
-            });
-        }
-    }
-
-    delete(id: string) {
-        try {
-            const statement = this.db.prepare(
-                `
-                DELETE FROM customers
-                WHERE id = ?    
-            `,
-            );
-            const result = statement.run(id);
-
-            return result.changes > 0;
-        } catch (cause) {
-            throw new PersistenceError("Falha ao deletar cliente.", {
-                cause,
-            });
-        }
-    }
 }

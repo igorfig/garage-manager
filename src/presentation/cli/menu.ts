@@ -3,6 +3,7 @@ import { Prompt } from "./prompt.js";
 export type MenuOption = {
     label: string;
     action: () => Promise<void>;
+    closeMenu?: boolean;
 };
 
 export type MenuOptionsResult =
@@ -56,6 +57,8 @@ export async function runMenu(
 
         await menuOptions[choice - 1]!.action();
 
-        if (closeAfterSelection) return;
+        if (closeAfterSelection || menuOptions[choice - 1]!.closeMenu) {
+            return;
+        }
     }
 }

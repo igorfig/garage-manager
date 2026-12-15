@@ -46,8 +46,51 @@ export class WorkOrderService {
             );
         }
 
+        const services = this.buildServices(data.services);
+        const totalAmount = this.calculateServiceTotal(services);
+
+        const workOrder: WorkOrder = {
+            id: randomUUID(),
+            vehicleId: data.vehicleId,
+            mechanicId: data.mechanicId,
+            description: data.description,
+            services,
+            status: WorkOrderStatus.OPEN,
+            totalAmount,
+            createdAt: new Date(),
+            completedAt: null,
+        };
+
+        try {
+            this.workOrderRepository.create(workOrder);
+            return workOrder;
+        } catch (error) {
+            if (error instanceof PersistenceError) {
+                throw new Error("Não foi possível cadastrar a ordem de serviço.", {
+                    cause: error,
+                });
+            }
+
+            throw error;
+        }
+    }
+
+    calculateTotal(
+        services: CreateWorkOrderDTO["services"],
+    ): number {
+        if (!Array.isArray(services)) {
+            throw new Error("A lista de serviços informada é inválida.");
+        }
+
+        return this.calculateServiceTotal(this.buildServices(services));
+    }
+
+    private buildServices(
+        services: CreateWorkOrderDTO["services"],
+    ): WorkOrder["services"] {
         const selectedServiceIds = new Set<string>();
-        const services = data.services.map((service) => {
+
+        return services.map((service) => {
             if (
                 !service.serviceId.trim() ||
                 !service.name.trim() ||
@@ -77,7 +120,9 @@ export class WorkOrderService {
 
             return { ...service, serviceId, subtotal };
         });
+    }
 
+    private calculateServiceTotal(services: WorkOrder["services"]): number {
         const totalAmount = services.reduce(
             (total, service) => total + service.subtotal,
             0,
@@ -87,30 +132,7 @@ export class WorkOrderService {
             throw new Error("O valor total da ordem de serviço é inválido.");
         }
 
-        const workOrder: WorkOrder = {
-            id: randomUUID(),
-            vehicleId: data.vehicleId,
-            mechanicId: data.mechanicId,
-            description: data.description,
-            services,
-            status: WorkOrderStatus.OPEN,
-            totalAmount,
-            createdAt: new Date(),
-            completedAt: null,
-        };
-
-        try {
-            this.workOrderRepository.create(workOrder);
-            return workOrder;
-        } catch (error) {
-            if (error instanceof PersistenceError) {
-                throw new Error("Não foi possível cadastrar a ordem de serviço.", {
-                    cause: error,
-                });
-            }
-
-            throw error;
-        }
+        return totalAmount;
     }
 
     delete(id: string): void {
