@@ -1,5 +1,4 @@
 import type { CreateCustomerDTO } from "../../application/dtos/customers/create-customer.dto.js";
-import type { UpdateCustomerDTO } from "../../application/dtos/customers/update-customer.dto.js";
 import type { CustomerService } from "../../application/services/customers.service.js";
 import type { Customer } from "../../domain/entities/customer.js";
 
@@ -21,11 +20,19 @@ export class CustomerController {
         }
     }
 
+    findById(id: string): Result<Customer> {
+        return this.findBy(() => this.customerService.findById(id));
+    }
+
     findByEmail(email: string): Result<Customer> {
+        return this.findBy(() => this.customerService.findByEmail(email));
+    }
+
+    private findBy(findCustomer: () => Customer): Result<Customer> {
         try {
             return {
                 success: true,
-                data: this.customerService.findByEmail(email),
+                data: findCustomer(),
             };
         } catch (err) {
             return {
@@ -48,29 +55,4 @@ export class CustomerController {
         }
     }
 
-    update(id: string, customer: UpdateCustomerDTO): Result<Customer> {
-        try {
-            return {
-                success: true,
-                data: this.customerService.update(id, customer),
-            };
-        } catch (err) {
-            return {
-                success: false,
-                message: err instanceof Error ? err.message : "Erro inesperado",
-            };
-        }
-    }
-
-    delete(id: string): Result<null> {
-        try {
-            this.customerService.delete(id);
-            return { success: true, data: null };
-        } catch (err) {
-            return {
-                success: false,
-                message: err instanceof Error ? err.message : "Erro inesperado",
-            };
-        }
-    }
 }

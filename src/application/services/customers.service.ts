@@ -2,7 +2,7 @@ import type { ICustomerRepository } from "../../domain/repositories/customer.rep
 import { randomUUID } from "node:crypto";
 import type { CreateCustomerDTO } from "../dtos/customers/create-customer.dto.js";
 import { PersistenceError } from "../../shared/errors/persistence.error.js";
-import type { UpdateCustomerDTO } from "../dtos/customers/update-customer.dto.js";
+import type { Customer } from "../../domain/entities/customer.js";
 import {
     isValidBrazilianPhone,
     normalizeBrazilianPhone,
@@ -11,9 +11,17 @@ import {
 export class CustomerService {
     constructor(private customerRepository: ICustomerRepository) {}
 
+    findById(id: string) {
+        return this.findBy(() => this.customerRepository.findById(id));
+    }
+
     findByEmail(email: string) {
+        return this.findBy(() => this.customerRepository.findByEmail(email));
+    }
+
+    private findBy(findCustomer: () => Customer | null): Customer {
         try {
-            const customer = this.customerRepository.findByEmail(email);
+            const customer = findCustomer();
 
             if (!customer) throw new Error("Cliente não cadastrado!");
 
@@ -93,64 +101,4 @@ export class CustomerService {
         }
     }
 
-    update(id: string, data: UpdateCustomerDTO) {
-        const normalizedData: UpdateCustomerDTO =
-            data.phone === undefined
-                ? data
-                : {
-                      ...data,
-                      phone: normalizeBrazilianPhone(data.phone),
-                  };
-
-        if (
-            normalizedData.phone !== undefined &&
-            !isValidBrazilianPhone(normalizedData.phone)
-        ) {
-            throw new Error(
-                "Telefone deve seguir o formato brasileiro (DD) 9 9999-9999.",
-            );
-        }
-
-        try {
-            const existingCustomerId = normalizedData.email
-                ? this.customerRepository.existsByEmail(normalizedData.email)
-                : null;
-
-            if (existingCustomerId && existingCustomerId !== id) {
-                throw new Error(
-                    "Já existe um cliente cadastrado com este e-mail.",
-                );
-            }
-            const customer = this.customerRepository.update(id, normalizedData);
-
-            if (!customer) throw new Error("Cliente não encontrado");
-
-            return customer;
-        } catch (error) {
-            if (error instanceof PersistenceError) {
-                throw new Error("Não foi possível atualizar o cliente", {
-                    cause: error,
-                });
-            }
-
-            throw error;
-        }
-    }
-
-    delete(id: string) {
-        try {
-            const deleted = this.customerRepository.delete(id);
-
-            if (!deleted) {
-                throw new Error("Cliente não encontrado.");
-            }
-        } catch (error) {
-            if (error instanceof PersistenceError) {
-                throw new Error("Não foi possível remover o cliente", {
-                    cause: error,
-                });
-            }
-            throw error;
-        }
-    }
 }
