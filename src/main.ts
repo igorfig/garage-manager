@@ -90,6 +90,10 @@ class Main {
             serviceFlow,
             mechanicFlow,
             reviewFlow,
+            workOrderController,
+            mechanicController,
+            vehicleController,
+            customerController,
         );
     }
 
@@ -105,10 +109,7 @@ class Main {
             },
             {
                 label: "Consultar ordens de serviço",
-                action: async () =>
-                    await console.log(
-                        "A consulta de ordens de serviço será implementada na próxima etapa.",
-                    ),
+                action: async () => this.workOrderCLI.listAllWorkOrders(),
             },
         ];
 

@@ -73,16 +73,47 @@ function createControllers(testContext: TestContext) {
     };
 }
 
+function createWorkOrderCLI(
+    controllers: ReturnType<typeof createControllers>,
+    prompt: Prompt,
+): WorkOrderCLI {
+    return new WorkOrderCLI(
+        new WorkOrderCustomerFlow(
+            controllers.customerController,
+            prompt,
+        ),
+        new WorkOrderVehicleFlow(
+            controllers.vehicleController,
+            prompt,
+        ),
+        new WorkOrderServiceFlow(
+            controllers.serviceController,
+            prompt,
+        ),
+        new WorkOrderMechanicFlow(
+            controllers.mechanicController,
+            prompt,
+        ),
+        new WorkOrderReviewFlow(
+            controllers.customerController,
+            controllers.vehicleController,
+            controllers.workOrderController,
+            prompt,
+        ),
+        controllers.workOrderController,
+        controllers.mechanicController,
+        controllers.vehicleController,
+        controllers.customerController,
+    );
+}
+
 test("mantém cliente e veículo novos sem persistir antes da confirmação da OS", async (testContext) => {
+    const controllers = createControllers(testContext);
     const {
         database,
         customerController,
-        vehicleController,
-        serviceController,
-        mechanicController,
         workOrderController,
-    } =
-        createControllers(testContext);
+    } = controllers;
     const prompt = new Prompt();
     testContext.after(() => prompt.close());
 
@@ -125,35 +156,7 @@ test("mantém cliente e veículo novos sem persistir antes da confirmação da O
         return confirmation;
     };
 
-    const customerFlow = new WorkOrderCustomerFlow(
-        customerController,
-        prompt,
-    );
-    const vehicleFlow = new WorkOrderVehicleFlow(
-        vehicleController,
-        prompt,
-    );
-    const serviceFlow = new WorkOrderServiceFlow(
-        serviceController,
-        prompt,
-    );
-    const mechanicFlow = new WorkOrderMechanicFlow(
-        mechanicController,
-        prompt,
-    );
-    const reviewFlow = new WorkOrderReviewFlow(
-        customerController,
-        vehicleController,
-        workOrderController,
-        prompt,
-    );
-    const cli = new WorkOrderCLI(
-        customerFlow,
-        vehicleFlow,
-        serviceFlow,
-        mechanicFlow,
-        reviewFlow,
-    );
+    const cli = createWorkOrderCLI(controllers, prompt);
 
     await cli.startNewWorkOrder();
 
@@ -172,14 +175,12 @@ test("mantém cliente e veículo novos sem persistir antes da confirmação da O
 });
 
 test("exibe telefone e placa com máscara ao selecionar dados existentes para OS", async (testContext) => {
+    const controllers = createControllers(testContext);
     const {
         customerController,
         vehicleController,
-        serviceController,
-        mechanicController,
         workOrderController,
-    } =
-        createControllers(testContext);
+    } = controllers;
     const customerCreation = customerController.create({
         name: "Ana Souza",
         email: "ana@example.com",
@@ -225,35 +226,7 @@ test("exibe telefone e placa com máscara ao selecionar dados existentes para OS
     };
     prompt.confirm = async () => true;
 
-    const customerFlow = new WorkOrderCustomerFlow(
-        customerController,
-        prompt,
-    );
-    const vehicleFlow = new WorkOrderVehicleFlow(
-        vehicleController,
-        prompt,
-    );
-    const serviceFlow = new WorkOrderServiceFlow(
-        serviceController,
-        prompt,
-    );
-    const mechanicFlow = new WorkOrderMechanicFlow(
-        mechanicController,
-        prompt,
-    );
-    const reviewFlow = new WorkOrderReviewFlow(
-        customerController,
-        vehicleController,
-        workOrderController,
-        prompt,
-    );
-    const cli = new WorkOrderCLI(
-        customerFlow,
-        vehicleFlow,
-        serviceFlow,
-        mechanicFlow,
-        reviewFlow,
-    );
+    const cli = createWorkOrderCLI(controllers, prompt);
     const output: string[] = [];
     const originalLog = console.log;
     console.log = (...values) => output.push(values.map(String).join(" "));
@@ -277,6 +250,319 @@ test("exibe telefone e placa com máscara ao selecionar dados existentes para OS
     assert.ok(workOrdersResult.success);
     assert.equal(workOrdersResult.data.length, 1);
     assert.equal(workOrdersResult.data[0]?.description, "Revisão do veículo");
+});
+
+test("lista ordens enriquecidas com veículo, proprietário e mecânico", (testContext) => {
+    const controllers = createControllers(testContext);
+    const {
+        customerController,
+        vehicleController,
+        mechanicController,
+        workOrderController,
+    } = controllers;
+
+    const customerCreation = customerController.create({
+        name: "Ana Souza",
+        email: "ana@example.com",
+        phone: "11999999999",
+    });
+    assert.ok(customerCreation.success);
+
+    const customerResult = customerController.findByEmail("ana@example.com");
+    assert.ok(customerResult.success);
+
+    const vehicleResult = vehicleController.create({
+        ownerId: customerResult.data.id,
+        type: VehicleType.CAR,
+        brand: "Honda",
+        model: "Civic",
+        year: 2022,
+        plate: "ABC1A11",
+        doors: 4,
+        transmission: "Automática",
+    });
+    assert.ok(vehicleResult.success);
+
+    const workOrderResult = workOrderController.create({
+        vehicleId: vehicleResult.data.id,
+        mechanicId: "mechanic-seed-001",
+        description: "Revisão do veículo",
+        services: [
+            {
+                serviceId: "service-seed-001",
+                name: "Troca de óleo",
+                unitPrice: 180,
+                quantity: 2,
+            },
+        ],
+    });
+    assert.ok(workOrderResult.success);
+
+    const mechanicResult = mechanicController.findById(
+        "mechanic-seed-001",
+    );
+    assert.ok(mechanicResult.success);
+
+    const prompt = new Prompt();
+    testContext.after(() => prompt.close());
+    const cli = createWorkOrderCLI(controllers, prompt);
+    const output: unknown[][] = [];
+    const originalLog = console.log;
+    console.log = (...values) => output.push(values);
+
+    try {
+        cli.listAllWorkOrders();
+    } finally {
+        console.log = originalLog;
+    }
+
+    assert.equal(output.length, 1);
+    const renderedOutput = output[0]?.[0];
+    assert.ok(typeof renderedOutput === "string");
+    assert.ok(renderedOutput.includes("=== ORDEM DE SERVIÇO ==="));
+    assert.ok(renderedOutput.includes("Descrição: Revisão do veículo"));
+    assert.ok(renderedOutput.includes("Status: OPEN"));
+    assert.ok(renderedOutput.includes("Veículo: Honda Civic — ABC-1A11"));
+    assert.ok(
+        renderedOutput.includes(
+            "Proprietário: Ana Souza — ana@example.com — (11) 9 9999-9999",
+        ),
+    );
+    assert.ok(
+        renderedOutput.includes(
+            "Mecânico: Rafael Nogueira — (31) 9 0000-0101",
+        ),
+    );
+    assert.ok(
+        renderedOutput.includes(
+            "1. Troca de óleo — Quantidade: 2",
+        ),
+    );
+    assert.ok(renderedOutput.includes("Total: R$"));
+});
+
+test("exibe mensagem quando não há ordens cadastradas", (testContext) => {
+    const controllers = createControllers(testContext);
+    const prompt = new Prompt();
+    testContext.after(() => prompt.close());
+    const cli = createWorkOrderCLI(controllers, prompt);
+    const output: unknown[][] = [];
+    const originalLog = console.log;
+    console.log = (...values) => output.push(values);
+
+    try {
+        cli.listAllWorkOrders();
+    } finally {
+        console.log = originalLog;
+    }
+
+    assert.deepEqual(output, [
+        ["Nenhuma ordem de serviço cadastrada."],
+    ]);
+});
+
+test("exibe erro ao listar ordens quando a consulta falha", (testContext) => {
+    const controllers = createControllers(testContext);
+    controllers.database.exec("DROP TABLE work_orders");
+
+    const prompt = new Prompt();
+    testContext.after(() => prompt.close());
+    const cli = createWorkOrderCLI(controllers, prompt);
+    const output: unknown[][] = [];
+    const originalLog = console.log;
+    console.log = (...values) => output.push(values);
+
+    try {
+        cli.listAllWorkOrders();
+    } finally {
+        console.log = originalLog;
+    }
+
+    assert.deepEqual(output, [
+        ["Não foi possível encontrar ordens de serviço."],
+    ]);
+});
+
+test("cancela a abertura ao sair da seleção de cliente", async (testContext) => {
+    const controllers = createControllers(testContext);
+    const prompt = new Prompt();
+    testContext.after(() => prompt.close());
+    prompt.ask = async () => "0";
+
+    const cli = createWorkOrderCLI(controllers, prompt);
+    const output: unknown[][] = [];
+    const originalLog = console.log;
+    console.log = (...values) => output.push(values);
+
+    try {
+        await cli.startNewWorkOrder();
+    } finally {
+        console.log = originalLog;
+    }
+
+    assert.ok(
+        output.some(
+            (values) =>
+                values.length === 1 &&
+                values[0] === "Abertura da ordem cancelada.",
+        ),
+    );
+});
+
+test("cancela a abertura ao sair da seleção de veículo", async (testContext) => {
+    const controllers = createControllers(testContext);
+    const customerCreation = controllers.customerController.create({
+        name: "Ana Souza",
+        email: "ana@example.com",
+        phone: "11999999999",
+    });
+    assert.ok(customerCreation.success);
+
+    const prompt = new Prompt();
+    testContext.after(() => prompt.close());
+    const answers = ["1", "0"];
+    prompt.ask = async () => {
+        const answer = answers.shift();
+
+        if (answer === undefined) {
+            throw new Error("Não há mais respostas de teste.");
+        }
+
+        return answer;
+    };
+
+    const cli = createWorkOrderCLI(controllers, prompt);
+    const output: unknown[][] = [];
+    const originalLog = console.log;
+    console.log = (...values) => output.push(values);
+
+    try {
+        await cli.startNewWorkOrder();
+    } finally {
+        console.log = originalLog;
+    }
+
+    assert.ok(
+        output.some(
+            (values) =>
+                values.length === 1 &&
+                values[0] === "Abertura da ordem cancelada.",
+        ),
+    );
+});
+
+test("cancela a abertura ao sair da seleção de serviços", async (testContext) => {
+    const controllers = createControllers(testContext);
+    const customerCreation = controllers.customerController.create({
+        name: "Ana Souza",
+        email: "ana@example.com",
+        phone: "11999999999",
+    });
+    assert.ok(customerCreation.success);
+    const customerResult = controllers.customerController.findByEmail(
+        "ana@example.com",
+    );
+    assert.ok(customerResult.success);
+    const vehicleResult = controllers.vehicleController.create({
+        ownerId: customerResult.data.id,
+        type: VehicleType.CAR,
+        brand: "Honda",
+        model: "Civic",
+        year: 2022,
+        plate: "ABC1A11",
+        doors: 4,
+        transmission: "Automática",
+    });
+    assert.ok(vehicleResult.success);
+
+    const prompt = new Prompt();
+    testContext.after(() => prompt.close());
+    const answers = ["1", "1", "0"];
+    prompt.ask = async () => {
+        const answer = answers.shift();
+
+        if (answer === undefined) {
+            throw new Error("Não há mais respostas de teste.");
+        }
+
+        return answer;
+    };
+
+    const cli = createWorkOrderCLI(controllers, prompt);
+    const output: unknown[][] = [];
+    const originalLog = console.log;
+    console.log = (...values) => output.push(values);
+
+    try {
+        await cli.startNewWorkOrder();
+    } finally {
+        console.log = originalLog;
+    }
+
+    assert.ok(
+        output.some(
+            (values) =>
+                values.length === 1 &&
+                values[0] === "Abertura da ordem cancelada.",
+        ),
+    );
+});
+
+test("cancela a abertura ao sair da seleção de mecânico", async (testContext) => {
+    const controllers = createControllers(testContext);
+    const customerCreation = controllers.customerController.create({
+        name: "Ana Souza",
+        email: "ana@example.com",
+        phone: "11999999999",
+    });
+    assert.ok(customerCreation.success);
+    const customerResult = controllers.customerController.findByEmail(
+        "ana@example.com",
+    );
+    assert.ok(customerResult.success);
+    const vehicleResult = controllers.vehicleController.create({
+        ownerId: customerResult.data.id,
+        type: VehicleType.CAR,
+        brand: "Honda",
+        model: "Civic",
+        year: 2022,
+        plate: "ABC1A11",
+        doors: 4,
+        transmission: "Automática",
+    });
+    assert.ok(vehicleResult.success);
+
+    const prompt = new Prompt();
+    testContext.after(() => prompt.close());
+    const answers = ["1", "1", "1", "4", "0"];
+    prompt.ask = async () => {
+        const answer = answers.shift();
+
+        if (answer === undefined) {
+            throw new Error("Não há mais respostas de teste.");
+        }
+
+        return answer;
+    };
+
+    const cli = createWorkOrderCLI(controllers, prompt);
+    const output: unknown[][] = [];
+    const originalLog = console.log;
+    console.log = (...values) => output.push(values);
+
+    try {
+        await cli.startNewWorkOrder();
+    } finally {
+        console.log = originalLog;
+    }
+
+    assert.ok(
+        output.some(
+            (values) =>
+                values.length === 1 &&
+                values[0] === "Abertura da ordem cancelada.",
+        ),
+    );
 });
 
 test("seleciona múltiplos serviços compatíveis com quantidade padrão e rejeita duplicidade", async (testContext) => {
