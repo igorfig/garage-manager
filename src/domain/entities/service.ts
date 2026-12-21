@@ -4,6 +4,6 @@ export interface Service {
     readonly id: string;
     readonly name: string;
     readonly description?: string;
-    readonly category: VehicleType;
+    readonly vehicleType: VehicleType;
     readonly price: number;
 }

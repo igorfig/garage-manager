@@ -1,4 +1,4 @@
-import type { MechanicService } from "../../application/services/mechanics.service.js";
+import type { MechanicService } from "../../application/services/mechanic.service.js";
 import type { Mechanic } from "../../domain/entities/mechanic.js";
 
 type Result<T> =
@@ -8,11 +8,11 @@ type Result<T> =
 export class MechanicController {
     constructor(private mechanicService: MechanicService) {}
 
-    listAll(): Result<Mechanic[]> {
+    findAll(): Result<Mechanic[]> {
         try {
             return {
                 success: true,
-                data: this.mechanicService.listAll(),
+                data: this.mechanicService.findAll(),
             };
         } catch (error) {
             return {
@@ -27,7 +27,7 @@ export class MechanicController {
         try {
             return {
                 success: true,
-                data: this.mechanicService.findBy(id),
+                data: this.mechanicService.findById(id),
             };
         } catch (error) {
             return {

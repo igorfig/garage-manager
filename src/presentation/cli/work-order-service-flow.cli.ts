@@ -21,7 +21,7 @@ export class WorkOrderServiceFlow {
     async selectFor(
         vehicleType: VehicleType,
     ): Promise<WorkOrderServiceSelection[] | undefined> {
-        const result = this.serviceController.listAll();
+        const result = this.serviceController.findAll();
 
         if (!result.success) {
             console.log(result.message);
@@ -29,7 +29,7 @@ export class WorkOrderServiceFlow {
         }
 
         const compatibleServices = result.data.filter(
-            (service) => service.category === vehicleType,
+            (service) => service.vehicleType === vehicleType,
         );
 
         if (compatibleServices.length === 0) {

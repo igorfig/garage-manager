@@ -68,7 +68,7 @@ export class CustomerRepository implements ICustomerRepository {
         }
     }
 
-    existsByEmail(email: string): string | null {
+    findIdByEmail(email: string): string | null {
         try {
             const id = this.db
                 .prepare(

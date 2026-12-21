@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import test, { type TestContext } from "node:test";
 import Database from "better-sqlite3";
 
-import { ServiceService } from "../../src/application/services/services.service.js";
+import { ServiceService } from "../../src/application/services/service.service.js";
 import { VehicleType } from "../../src/domain/entities/vehicle.js";
 import { ServiceRepository } from "../../src/infrastructure/repositories/service.repository.js";
 import { seedServices } from "../../src/infrastructure/database/seeds/services.seed.js";
@@ -38,22 +38,22 @@ test("executa listagem e busca de serviços pelo controller", (testContext) => {
         new ServiceService(new ServiceRepository(database)),
     );
 
-    const listResult = controller.listAll();
+    const listResult = controller.findAll();
     assert.ok(listResult.success);
     assert.equal(listResult.data.length, 5);
-    assert.equal(listResult.data[0]?.category, VehicleType.CAR);
+    assert.equal(listResult.data[0]?.vehicleType, VehicleType.CAR);
 
-    const findResult = controller.findBy("service-seed-004");
+    const findResult = controller.findById("service-seed-004");
     assert.ok(findResult.success);
     assert.deepEqual(findResult.data, {
         id: "service-seed-004",
         name: "Troca de óleo da motocicleta",
         description: "Substituição do óleo do motor da motocicleta.",
-        category: VehicleType.MOTORCYCLE,
+        vehicleType: VehicleType.MOTORCYCLE,
         price: 90,
     });
 
-    assert.deepEqual(controller.findBy("missing-service"), {
+    assert.deepEqual(controller.findById("missing-service"), {
         success: false,
         message: "Serviço não encontrado.",
     });

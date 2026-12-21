@@ -3,15 +3,15 @@ import { readdirSync, readFileSync } from "node:fs";
 import test, { type TestContext } from "node:test";
 import Database from "better-sqlite3";
 
-import { CustomerService } from "../../src/application/services/customers.service.js";
-import { VehicleService } from "../../src/application/services/vehicles.service.js";
+import { CustomerService } from "../../src/application/services/customer.service.js";
+import { VehicleService } from "../../src/application/services/vehicle.service.js";
 import { VehicleType } from "../../src/domain/entities/vehicle.js";
 import { CustomerRepository } from "../../src/infrastructure/repositories/customer.repository.js";
 import { VehicleRepository } from "../../src/infrastructure/repositories/vehicle.repository.js";
 import { CustomerController } from "../../src/presentation/controllers/customer.controller.js";
 import { VehicleController } from "../../src/presentation/controllers/vehicle.controller.js";
 import { ServiceController } from "../../src/presentation/controllers/service.controller.js";
-import { ServiceService } from "../../src/application/services/services.service.js";
+import { ServiceService } from "../../src/application/services/service.service.js";
 import { ServiceRepository } from "../../src/infrastructure/repositories/service.repository.js";
 import { seedServices } from "../../src/infrastructure/database/seeds/services.seed.js";
 import { seedMechanics } from "../../src/infrastructure/database/seeds/mechanics.seed.js";
@@ -24,7 +24,7 @@ import {
 } from "../../src/presentation/cli/work-order-service-flow.cli.js";
 import { Prompt } from "../../src/presentation/cli/prompt.js";
 import { MechanicController } from "../../src/presentation/controllers/mechanic.controller.js";
-import { MechanicService } from "../../src/application/services/mechanics.service.js";
+import { MechanicService } from "../../src/application/services/mechanic.service.js";
 import { MechanicRepository } from "../../src/infrastructure/repositories/mechanic.repository.js";
 import { WorkOrderMechanicFlow } from "../../src/presentation/cli/work-order-mechanic-flow.cli.js";
 import { WorkOrderReviewFlow } from "../../src/presentation/cli/work-order-review-flow.cli.js";

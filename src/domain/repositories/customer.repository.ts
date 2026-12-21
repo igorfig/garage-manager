@@ -5,5 +5,5 @@ export interface ICustomerRepository {
     findAll(): Customer[];
     findById(id: string): Customer | null;
     findByEmail(email: string): Customer | null;
-    existsByEmail(email: string): string | null;
+    findIdByEmail(email: string): string | null;
 }
