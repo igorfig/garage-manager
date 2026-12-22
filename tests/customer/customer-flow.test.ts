@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test, { type TestContext } from "node:test";
 import Database from "better-sqlite3";
 
-import { CustomerService } from "../../src/application/services/customers.service.js";
+import { CustomerService } from "../../src/application/services/customer.service.js";
 import { CustomerRepository } from "../../src/infrastructure/repositories/customer.repository.js";
 import { CustomerController } from "../../src/presentation/controllers/customer.controller.js";
 import { Prompt } from "../../src/presentation/cli/prompt.js";
@@ -48,10 +48,11 @@ test("cadastra, lista e busca clientes pelo fluxo da aplicação", (testContext)
         phone: "11999999999",
     };
 
-    assert.deepEqual(controller.create(customerInput), {
-        success: true,
-        data: undefined,
-    });
+    const createResult = controller.create(customerInput);
+    assert.ok(createResult.success);
+    assert.equal(createResult.data.name, customerInput.name);
+    assert.equal(createResult.data.email, customerInput.email);
+    assert.equal(createResult.data.phone, customerInput.phone);
 
     const findByEmailResult = controller.findByEmail(customerInput.email);
     assert.ok(findByEmailResult.success);
@@ -88,10 +89,11 @@ test("rejeita dados vazios e e-mail já cadastrado", (testContext) => {
                 "Informações insuficientes para cadastrar um novo cliente!",
         },
     );
-    assert.deepEqual(controller.create(customerInput), {
-        success: true,
-        data: undefined,
-    });
+    const createResult = controller.create(customerInput);
+    assert.ok(createResult.success);
+    assert.equal(createResult.data.name, customerInput.name);
+    assert.equal(createResult.data.email, customerInput.email);
+    assert.equal(createResult.data.phone, customerInput.phone);
     assert.deepEqual(controller.create({ ...customerInput, name: "Bruno" }), {
         success: false,
         message: "Cliente já está cadastrado",

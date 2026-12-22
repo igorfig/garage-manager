@@ -12,7 +12,7 @@ export class WorkOrderMechanicFlow {
     ) {}
 
     async select(): Promise<Mechanic | undefined> {
-        const result = this.mechanicController.listAll();
+        const result = this.mechanicController.findAll();
 
         if (!result.success) {
             console.log(result.message);

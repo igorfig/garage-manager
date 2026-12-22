@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import test, { type TestContext } from "node:test";
 import Database from "better-sqlite3";
 
-import { MechanicService } from "../../src/application/services/mechanics.service.js";
+import { MechanicService } from "../../src/application/services/mechanic.service.js";
 import { MechanicRepository } from "../../src/infrastructure/repositories/mechanic.repository.js";
 import { MechanicController } from "../../src/presentation/controllers/mechanic.controller.js";
 import { seedMechanics } from "../../src/infrastructure/database/seeds/mechanics.seed.js";
@@ -65,7 +65,7 @@ test("lista e busca mecânicos pelo fluxo do controller", (testContext) => {
         new MechanicService(new MechanicRepository(database)),
     );
 
-    const listResult = controller.listAll();
+    const listResult = controller.findAll();
     assert.ok(listResult.success);
     assert.equal(listResult.data.length, 5);
     assert.deepEqual(

@@ -20,7 +20,7 @@ export class MechanicRepository implements IMechanicRepository {
         };
     }
 
-    listAll(): Mechanic[] {
+    findAll(): Mechanic[] {
         try {
             const rows = this.db
                 .prepare(
@@ -41,7 +41,7 @@ export class MechanicRepository implements IMechanicRepository {
         }
     }
 
-    findBy(id: string): Mechanic | null {
+    findById(id: string): Mechanic | null {
         try {
             const row = this.db
                 .prepare(

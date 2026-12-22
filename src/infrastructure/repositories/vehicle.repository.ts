@@ -113,7 +113,7 @@ export class VehicleRepository implements IVehicleRepository {
         }
     }
 
-    existsByPlate(plate: string): string | null {
+    findIdByPlate(plate: string): string | null {
         try {
             const id = this.db
                 .prepare("SELECT id FROM vehicles WHERE plate = ?")

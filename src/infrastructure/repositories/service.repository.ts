@@ -22,12 +22,13 @@ export class ServiceRepository implements IServiceRepository {
             ...(row.description === null
                 ? {}
                 : { description: row.description }),
-            category: row.category,
+            // A coluna no banco continua "category"; na entidade é vehicleType.
+            vehicleType: row.category,
             price: row.price,
         };
     }
 
-    listAll(): Service[] {
+    findAll(): Service[] {
         try {
             const rows = this.db
                 .prepare(
@@ -48,7 +49,7 @@ export class ServiceRepository implements IServiceRepository {
         }
     }
 
-    findBy(id: string): Service | null {
+    findById(id: string): Service | null {
         try {
             const row = this.db
                 .prepare(

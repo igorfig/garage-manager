@@ -1,5 +1,5 @@
 import type { CreateCustomerDTO } from "../../application/dtos/customers/create-customer.dto.js";
-import type { CustomerService } from "../../application/services/customers.service.js";
+import type { CustomerService } from "../../application/services/customer.service.js";
 import type { Customer } from "../../domain/entities/customer.js";
 
 type Result<T> =
@@ -42,11 +42,12 @@ export class CustomerController {
         }
     }
 
-    create(customer: CreateCustomerDTO): Result<void> {
+    create(customer: CreateCustomerDTO): Result<Customer> {
         try {
-            this.customerService.create(customer);
-
-            return { success: true, data: undefined };
+            return {
+                success: true,
+                data: this.customerService.create(customer),
+            };
         } catch (err) {
             return {
                 success: false,

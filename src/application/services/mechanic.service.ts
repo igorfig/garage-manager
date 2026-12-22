@@ -5,9 +5,9 @@ import { PersistenceError } from "../../shared/errors/persistence.error.js";
 export class MechanicService {
     constructor(private mechanicRepository: IMechanicRepository) {}
 
-    listAll(): Mechanic[] {
+    findAll(): Mechanic[] {
         try {
-            return this.mechanicRepository.listAll();
+            return this.mechanicRepository.findAll();
         } catch (error) {
             if (error instanceof PersistenceError) {
                 throw new Error("Não foi possível encontrar mecânicos.", {
@@ -19,13 +19,13 @@ export class MechanicService {
         }
     }
 
-    findBy(id: string): Mechanic {
+    findById(id: string): Mechanic {
         if (!id.trim()) {
             throw new Error("O identificador do mecânico é obrigatório.");
         }
 
         try {
-            const mechanic = this.mechanicRepository.findBy(id);
+            const mechanic = this.mechanicRepository.findById(id);
 
             if (!mechanic) {
                 throw new Error("Mecânico não encontrado.");

@@ -1,6 +1,6 @@
 import type { CreateVehicleDTO } from "../../application/dtos/vehicles/create-vehicle.dto.js";
 import type { UpdateVehicleDTO } from "../../application/dtos/vehicles/update-vehicle.dto.js";
-import type { VehicleService } from "../../application/services/vehicles.service.js";
+import type { VehicleService } from "../../application/services/vehicle.service.js";
 import type { Vehicle } from "../../domain/entities/vehicle.js";
 
 type Result<T> =

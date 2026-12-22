@@ -53,7 +53,7 @@ export class CustomerService {
         }
     }
 
-    create(customer: CreateCustomerDTO) {
+    create(customer: CreateCustomerDTO): Customer {
         const id = randomUUID();
         const date = new Date();
         const normalizedCustomer = {
@@ -77,19 +77,23 @@ export class CustomerService {
             );
 
         try {
-            const isCustomerAlreadyExists =
-                this.customerRepository.existsByEmail(normalizedCustomer.email);
+            const existingCustomerId =
+                this.customerRepository.findIdByEmail(normalizedCustomer.email);
 
-            if (isCustomerAlreadyExists)
+            if (existingCustomerId)
                 throw new Error("Cliente já está cadastrado");
 
-            return this.customerRepository.create({
+            const customer: Customer = {
                 id,
                 name: normalizedCustomer.name,
                 email: normalizedCustomer.email,
                 phone: normalizedCustomer.phone,
                 createdAt: date,
-            });
+            };
+
+            this.customerRepository.create(customer);
+
+            return customer;
         } catch (error) {
             if (error instanceof PersistenceError) {
                 throw new Error("Não foi possível cadastrar o cliente", {

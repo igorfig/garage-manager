@@ -5,7 +5,7 @@ import Database from "better-sqlite3";
 
 import { VehicleType } from "../../src/domain/entities/vehicle.js";
 import { VehicleRepository } from "../../src/infrastructure/repositories/vehicle.repository.js";
-import { VehicleService } from "../../src/application/services/vehicles.service.js";
+import { VehicleService } from "../../src/application/services/vehicle.service.js";
 import { VehicleController } from "../../src/presentation/controllers/vehicle.controller.js";
 
 function createVehicleController(testContext: TestContext): {

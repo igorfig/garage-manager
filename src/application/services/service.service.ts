@@ -5,9 +5,9 @@ import { PersistenceError } from "../../shared/errors/persistence.error.js";
 export class ServiceService {
     constructor(private serviceRepository: IServiceRepository) {}
 
-    listAll(): Service[] {
+    findAll(): Service[] {
         try {
-            return this.serviceRepository.listAll();
+            return this.serviceRepository.findAll();
         } catch (error) {
             if (error instanceof PersistenceError) {
                 throw new Error("Não foi possível encontrar serviços.", {
@@ -19,13 +19,13 @@ export class ServiceService {
         }
     }
 
-    findBy(id: string): Service {
+    findById(id: string): Service {
         if (!id.trim()) {
             throw new Error("O identificador do serviço é obrigatório.");
         }
 
         try {
-            const service = this.serviceRepository.findBy(id);
+            const service = this.serviceRepository.findById(id);
 
             if (!service) {
                 throw new Error("Serviço não encontrado.");

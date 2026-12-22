@@ -1,4 +1,4 @@
-import { CustomerService } from "./application/services/customers.service.js";
+import { CustomerService } from "./application/services/customer.service.js";
 import { CustomerRepository } from "./infrastructure/repositories/customer.repository.js";
 import db from "./infrastructure/database/connection.js";
 import { runMigrations } from "./infrastructure/database/migration-runner.js";
@@ -12,17 +12,17 @@ import {
 import { Prompt } from "./presentation/cli/prompt.js";
 import { CustomerController } from "./presentation/controllers/customer.controller.js";
 import { VehicleRepository } from "./infrastructure/repositories/vehicle.repository.js";
-import { VehicleService } from "./application/services/vehicles.service.js";
+import { VehicleService } from "./application/services/vehicle.service.js";
 import { VehicleController } from "./presentation/controllers/vehicle.controller.js";
 import { WorkOrderCLI } from "./presentation/cli/work-orders.cli.js";
 import { WorkOrderCustomerFlow } from "./presentation/cli/work-order-customer-flow.cli.js";
 import { WorkOrderVehicleFlow } from "./presentation/cli/work-order-vehicle-flow.cli.js";
 import { WorkOrderServiceFlow } from "./presentation/cli/work-order-service-flow.cli.js";
 import { ServiceRepository } from "./infrastructure/repositories/service.repository.js";
-import { ServiceService } from "./application/services/services.service.js";
+import { ServiceService } from "./application/services/service.service.js";
 import { ServiceController } from "./presentation/controllers/service.controller.js";
 import { MechanicRepository } from "./infrastructure/repositories/mechanic.repository.js";
-import { MechanicService } from "./application/services/mechanics.service.js";
+import { MechanicService } from "./application/services/mechanic.service.js";
 import { MechanicController } from "./presentation/controllers/mechanic.controller.js";
 import { WorkOrderMechanicFlow } from "./presentation/cli/work-order-mechanic-flow.cli.js";
 import { WorkOrderReviewFlow } from "./presentation/cli/work-order-review-flow.cli.js";

@@ -67,21 +67,14 @@ export class VehicleService {
         };
         this.validateVehicleData(normalizedData);
 
-        const vehicle: Vehicle =
-            normalizedData.type === VehicleType.CAR
-                ? {
-                      ...normalizedData,
-                      id: randomUUID(),
-                      createdAt: new Date(),
-                  }
-                : {
-                      ...normalizedData,
-                      id: randomUUID(),
-                      createdAt: new Date(),
-                  };
+        const vehicle: Vehicle = {
+            ...normalizedData,
+            id: randomUUID(),
+            createdAt: new Date(),
+        };
 
         try {
-            const existingVehicleId = this.vehicleRepository.existsByPlate(
+            const existingVehicleId = this.vehicleRepository.findIdByPlate(
                 normalizedData.plate,
             );
 
@@ -129,12 +122,12 @@ export class VehicleService {
             this.validateUpdateData(existingVehicle, normalizedData);
 
             if (normalizedData.plate) {
-                const existingPlateOwner =
-                    this.vehicleRepository.existsByPlate(
+                const existingPlateOwnerId =
+                    this.vehicleRepository.findIdByPlate(
                         normalizedData.plate,
                     );
 
-                if (existingPlateOwner && existingPlateOwner !== id) {
+                if (existingPlateOwnerId && existingPlateOwnerId !== id) {
                     throw new Error(
                         "Já existe um veículo cadastrado com esta placa.",
                     );
