@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { CreateWorkOrderDTO } from "../dtos/work-order/create-work-order.dto.js";
 import {
-    WorkOrderStatus,
+    calculateWorkOrderTotal,
+    createWorkOrder,
     type WorkOrder,
 } from "../../domain/entities/work-order.js";
 import type { IWorkOrderRepository } from "../../domain/repositories/work-order.repository.js";
@@ -26,40 +27,17 @@ export class WorkOrderService {
     }
 
     create(data: CreateWorkOrderDTO): WorkOrder {
-        if (
-            !data.vehicleId.trim() ||
-            !data.mechanicId.trim() ||
-            !data.description.trim()
-        ) {
-            throw new Error(
-                "Veículo, mecânico e descrição são obrigatórios.",
-            );
-        }
-
-        if (!Array.isArray(data.services)) {
-            throw new Error("A lista de serviços informada é inválida.");
-        }
-
-        if (data.services.length === 0) {
-            throw new Error(
-                "A ordem de serviço deve conter ao menos um serviço.",
-            );
-        }
-
-        const services = this.buildServices(data.services);
-        const totalAmount = this.calculateServiceTotal(services);
-
-        const workOrder: WorkOrder = {
+        // As regras da ordem (itens, duplicidade, subtotais, total, status
+        // inicial) moram no domínio. Aqui só orquestra: gera id e data,
+        // pede a ordem válida e persiste.
+        const workOrder = createWorkOrder({
             id: randomUUID(),
             vehicleId: data.vehicleId,
             mechanicId: data.mechanicId,
             description: data.description,
-            services,
-            status: WorkOrderStatus.OPEN,
-            totalAmount,
+            services: data.services,
             createdAt: new Date(),
-            completedAt: null,
-        };
+        });
 
         try {
             this.workOrderRepository.create(workOrder);
@@ -78,61 +56,7 @@ export class WorkOrderService {
     calculateTotal(
         services: CreateWorkOrderDTO["services"],
     ): number {
-        if (!Array.isArray(services)) {
-            throw new Error("A lista de serviços informada é inválida.");
-        }
-
-        return this.calculateServiceTotal(this.buildServices(services));
-    }
-
-    private buildServices(
-        services: CreateWorkOrderDTO["services"],
-    ): WorkOrder["services"] {
-        const selectedServiceIds = new Set<string>();
-
-        return services.map((service) => {
-            if (
-                !service.serviceId.trim() ||
-                !service.name.trim() ||
-                !Number.isFinite(service.unitPrice) ||
-                service.unitPrice < 0 ||
-                !Number.isInteger(service.quantity) ||
-                service.quantity <= 0
-            ) {
-                throw new Error("Os dados de um dos itens são inválidos.");
-            }
-
-            const serviceId = service.serviceId.trim();
-
-            if (selectedServiceIds.has(serviceId)) {
-                throw new Error(
-                    "Não é permitido adicionar o mesmo serviço mais de uma vez.",
-                );
-            }
-
-            selectedServiceIds.add(serviceId);
-
-            const subtotal = service.unitPrice * service.quantity;
-
-            if (!Number.isFinite(subtotal)) {
-                throw new Error("O valor total de um dos itens é inválido.");
-            }
-
-            return { ...service, serviceId, subtotal };
-        });
-    }
-
-    private calculateServiceTotal(services: WorkOrder["services"]): number {
-        const totalAmount = services.reduce(
-            (total, service) => total + service.subtotal,
-            0,
-        );
-
-        if (!Number.isFinite(totalAmount)) {
-            throw new Error("O valor total da ordem de serviço é inválido.");
-        }
-
-        return totalAmount;
+        return calculateWorkOrderTotal(services);
     }
 
     delete(id: string): void {
