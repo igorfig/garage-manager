@@ -75,7 +75,12 @@ class Main {
         );
 
         const workOrderRepository = new WorkOrderRepository(db);
-        const workOrderService = new WorkOrderService(workOrderRepository);
+        const workOrderService = new WorkOrderService(
+            workOrderRepository,
+            vehicleRepository,
+            customerRepository,
+            mechanicRepository,
+        );
         const workOrderController = new WorkOrderController(workOrderService);
         const reviewFlow = new WorkOrderReviewFlow(
             customerController,
@@ -91,9 +96,6 @@ class Main {
             mechanicFlow,
             reviewFlow,
             workOrderController,
-            mechanicController,
-            vehicleController,
-            customerController,
         );
     }
 

@@ -8,26 +8,7 @@ import {
     formatMercosulPlate,
 } from "../../shared/utils/brazilian-data.js";
 import type { WorkOrderController } from "../controllers/work-order.controller.js";
-import type { MechanicController } from "../controllers/mechanic.controller.js";
-import type { VehicleController } from "../controllers/vehicle.controller.js";
-import type { CustomerController } from "../controllers/customer.controller.js";
-import type { Customer } from "../../domain/entities/customer.js";
-import type { Vehicle } from "../../domain/entities/vehicle.js";
-import type { Mechanic } from "../../domain/entities/mechanic.js";
-import type { WorkOrder } from "../../domain/entities/work-order.js";
-
-type VehicleData = Omit<Vehicle, "ownerId"> & {
-    owner: Customer | string;
-};
-
-type WorkOrderData = {
-    vehicle: VehicleData | string;
-    mechanic: Mechanic | string;
-    description: string;
-    services: WorkOrder["services"];
-    status: WorkOrder["status"];
-    totalAmount: number;
-};
+import type { WorkOrderDetailsDTO } from "../../application/dtos/work-order/work-order-details.dto.js";
 
 const currencyFormatter = new Intl.NumberFormat("pt-BR", {
     style: "currency",
@@ -42,9 +23,6 @@ export class WorkOrderCLI {
         private readonly mechanicFlow: WorkOrderMechanicFlow,
         private readonly reviewFlow: WorkOrderReviewFlow,
         private readonly workOrderController: WorkOrderController,
-        private readonly mechanicController: MechanicController,
-        private readonly vehicleController: VehicleController,
-        private readonly customerController: CustomerController,
     ) {}
 
     async startNewWorkOrder(): Promise<void> {
@@ -104,80 +82,33 @@ export class WorkOrderCLI {
     }
 
     listAllWorkOrders(): void {
-        const result = this.workOrderController.findAll();
+        // A consulta composta mora na aplicação: aqui só renderiza o DTO.
+        const result = this.workOrderController.listWithDetails();
 
         if (!result.success) {
             console.log(result.message);
             return;
         }
 
-        const workOrders = result.data.map((workOrder) => {
-            const mechanicResult = this.mechanicController.findById(
-                workOrder.mechanicId,
-            );
-
-            const vehicleResult = this.vehicleController.findById(
-                workOrder.vehicleId,
-            );
-
-            const mechanic = mechanicResult.success
-                ? mechanicResult.data
-                : mechanicResult.message;
-
-            let vehicle: VehicleData | string;
-
-            if (vehicleResult.success) {
-                const customerResult = this.customerController.findById(
-                    vehicleResult.data.ownerId,
-                );
-
-                const vehicleOwner = customerResult.success
-                    ? customerResult.data
-                    : customerResult.message;
-
-                const { ownerId, ...vehicleWithoutOwnerId } =
-                    vehicleResult.data;
-
-                vehicle = {
-                    ...vehicleWithoutOwnerId,
-                    owner: vehicleOwner,
-                };
-            } else {
-                vehicle = vehicleResult.message;
-            }
-
-            return {
-                vehicle,
-                mechanic: mechanic,
-                description: workOrder.description,
-                services: workOrder.services,
-                status: workOrder.status,
-                totalAmount: workOrder.totalAmount,
-            };
-        });
-
-        this.renderWorkOrders(workOrders);
+        this.renderWorkOrders(result.data);
     }
 
-    private renderWorkOrders(workOrders: WorkOrderData[]): void {
+    private renderWorkOrders(workOrders: WorkOrderDetailsDTO[]): void {
         const renderedWorkOrders = workOrders
             .map((workOrder) => {
-                const vehicle =
-                    typeof workOrder.vehicle === "string"
-                        ? `Veículo: ${workOrder.vehicle}`
-                        : `Veículo: ${workOrder.vehicle.brand} ${workOrder.vehicle.model} — ${formatMercosulPlate(workOrder.vehicle.plate)}`;
+                const vehicle = workOrder.vehicle
+                    ? `Veículo: ${workOrder.vehicle.brand} ${workOrder.vehicle.model} — ${formatMercosulPlate(workOrder.vehicle.plate)}`
+                    : "Veículo: Veículo não encontrado.";
 
-                const owner =
-                    typeof workOrder.vehicle === "string"
-                        ? ""
-                        : typeof workOrder.vehicle.owner === "string"
-                          ? `Proprietário: ${workOrder.vehicle.owner}`
-                          : `Proprietário: ${workOrder.vehicle.owner.name} — ${workOrder.vehicle.owner.email} — ${formatBrazilianPhone(workOrder.vehicle.owner.phone)}`;
+                const owner = !workOrder.vehicle
+                    ? ""
+                    : workOrder.vehicle.owner
+                      ? `Proprietário: ${workOrder.vehicle.owner.name} — ${workOrder.vehicle.owner.email} — ${formatBrazilianPhone(workOrder.vehicle.owner.phone)}`
+                      : "Proprietário: Cliente não cadastrado!";
 
-                const mechanic =
-                    typeof workOrder.mechanic === "string"
-                        ? `Mecânico: ${workOrder.mechanic}`
-                        : `Mecânico: ${workOrder.mechanic.name} — ${formatBrazilianPhone(workOrder.mechanic.phone)}`;
+                const mechanic = workOrder.mechanic
+                    ? `Mecânico: ${workOrder.mechanic.name} — ${formatBrazilianPhone(workOrder.mechanic.phone)}`
+                    : "Mecânico: Mecânico não encontrado.";
 
                 const services = workOrder.services
                     .map(

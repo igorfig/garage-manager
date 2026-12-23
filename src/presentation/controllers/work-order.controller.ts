@@ -1,6 +1,7 @@
 import type { CreateWorkOrderDTO } from "../../application/dtos/work-order/create-work-order.dto.js";
 import type { WorkOrderService } from "../../application/services/work-order.service.js";
 import type { WorkOrder } from "../../domain/entities/work-order.js";
+import type { WorkOrderDetailsDTO } from "../../application/dtos/work-order/work-order-details.dto.js";
 
 type Result<T> =
     | { success: true; data: T }
@@ -14,6 +15,21 @@ export class WorkOrderController {
             return {
                 success: true,
                 data: this.workOrderService.findAll(),
+            };
+        } catch (error) {
+            return {
+                success: false,
+                message:
+                    error instanceof Error ? error.message : "Erro inesperado",
+            };
+        }
+    }
+
+    listWithDetails(): Result<WorkOrderDetailsDTO[]> {
+        try {
+            return {
+                success: true,
+                data: this.workOrderService.listWithDetails(),
             };
         } catch (error) {
             return {

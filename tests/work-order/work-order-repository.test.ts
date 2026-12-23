@@ -11,6 +11,40 @@ import { WorkOrderService } from "../../src/application/services/work-order.serv
 import { WorkOrderRepository } from "../../src/infrastructure/repositories/work-order.repository.js";
 import { WorkOrderController } from "../../src/presentation/controllers/work-order.controller.js";
 import { PersistenceError } from "../../src/shared/errors/persistence.error.js";
+import type { IVehicleRepository } from "../../src/domain/repositories/vehicle.repository.js";
+import type { ICustomerRepository } from "../../src/domain/repositories/customer.repository.js";
+import type { IMechanicRepository } from "../../src/domain/repositories/mechanic.repository.js";
+
+// Estes testes exercitam criação/listagem simples/exclusão; a consulta
+// composta tem testes próprios em work-order-details.test.ts.
+const vehicleRepository: IVehicleRepository = {
+    findAll: () => [],
+    findById: () => null,
+    findIdByPlate: () => null,
+    create: () => undefined,
+    update: () => null,
+    delete: () => false,
+};
+const customerRepository: ICustomerRepository = {
+    create: () => undefined,
+    findAll: () => [],
+    findById: () => null,
+    findByEmail: () => null,
+    findIdByEmail: () => null,
+};
+const mechanicRepository: IMechanicRepository = {
+    findAll: () => [],
+    findById: () => null,
+};
+
+function createWorkOrderService(repository: WorkOrderRepository) {
+    return new WorkOrderService(
+        repository,
+        vehicleRepository,
+        customerRepository,
+        mechanicRepository,
+    );
+}
 
 function createRepository(testContext: TestContext): WorkOrderRepository {
     const database = new Database(":memory:");
@@ -136,7 +170,7 @@ test("desfaz a ordem quando um item não pode ser salvo", (testContext) => {
 test("executa criação, listagem e exclusão pela aplicação", (testContext) => {
     const repository = createRepository(testContext);
     const controller = new WorkOrderController(
-        new WorkOrderService(repository),
+        createWorkOrderService(repository),
     );
 
     const createResult = controller.create({
@@ -172,7 +206,7 @@ test("executa criação, listagem e exclusão pela aplicação", (testContext) =
 test("valida os itens e informa erros de persistência no controller", (testContext) => {
     const repository = createRepository(testContext);
     const controller = new WorkOrderController(
-        new WorkOrderService(repository),
+        createWorkOrderService(repository),
     );
 
     const invalidItemResult = controller.create({

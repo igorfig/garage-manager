@@ -68,7 +68,12 @@ function createControllers(testContext: TestContext) {
             new MechanicService(new MechanicRepository(database)),
         ),
         workOrderController: new WorkOrderController(
-            new WorkOrderService(new WorkOrderRepository(database)),
+            new WorkOrderService(
+                new WorkOrderRepository(database),
+                new VehicleRepository(database),
+                new CustomerRepository(database),
+                new MechanicRepository(database),
+            ),
         ),
     };
 }
@@ -101,9 +106,6 @@ function createWorkOrderCLI(
             prompt,
         ),
         controllers.workOrderController,
-        controllers.mechanicController,
-        controllers.vehicleController,
-        controllers.customerController,
     );
 }
 
