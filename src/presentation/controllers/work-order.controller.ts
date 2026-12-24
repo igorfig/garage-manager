@@ -1,87 +1,34 @@
 import type { CreateWorkOrderDTO } from "../../application/dtos/work-order/create-work-order.dto.js";
+import type { WorkOrderDetailsDTO } from "../../application/dtos/work-order/work-order-details.dto.js";
 import type { WorkOrderService } from "../../application/services/work-order.service.js";
 import type { WorkOrder } from "../../domain/entities/work-order.js";
-import type { WorkOrderDetailsDTO } from "../../application/dtos/work-order/work-order-details.dto.js";
-
-type Result<T> =
-    | { success: true; data: T }
-    | { success: false; message: string };
+import { toResult, type Result } from "./result.js";
 
 export class WorkOrderController {
     constructor(private workOrderService: WorkOrderService) {}
 
     findAll(): Result<WorkOrder[]> {
-        try {
-            return {
-                success: true,
-                data: this.workOrderService.findAll(),
-            };
-        } catch (error) {
-            return {
-                success: false,
-                message:
-                    error instanceof Error ? error.message : "Erro inesperado",
-            };
-        }
+        return toResult(() => this.workOrderService.findAll());
     }
 
     listWithDetails(): Result<WorkOrderDetailsDTO[]> {
-        try {
-            return {
-                success: true,
-                data: this.workOrderService.listWithDetails(),
-            };
-        } catch (error) {
-            return {
-                success: false,
-                message:
-                    error instanceof Error ? error.message : "Erro inesperado",
-            };
-        }
+        return toResult(() => this.workOrderService.listWithDetails());
     }
 
     create(data: CreateWorkOrderDTO): Result<WorkOrder> {
-        try {
-            return {
-                success: true,
-                data: this.workOrderService.create(data),
-            };
-        } catch (error) {
-            return {
-                success: false,
-                message:
-                    error instanceof Error ? error.message : "Erro inesperado",
-            };
-        }
+        return toResult(() => this.workOrderService.create(data));
     }
 
     calculateTotal(
         services: CreateWorkOrderDTO["services"],
     ): Result<number> {
-        try {
-            return {
-                success: true,
-                data: this.workOrderService.calculateTotal(services),
-            };
-        } catch (error) {
-            return {
-                success: false,
-                message:
-                    error instanceof Error ? error.message : "Erro inesperado",
-            };
-        }
+        return toResult(() => this.workOrderService.calculateTotal(services));
     }
 
     delete(id: string): Result<null> {
-        try {
+        return toResult(() => {
             this.workOrderService.delete(id);
-            return { success: true, data: null };
-        } catch (error) {
-            return {
-                success: false,
-                message:
-                    error instanceof Error ? error.message : "Erro inesperado",
-            };
-        }
+            return null;
+        });
     }
 }
